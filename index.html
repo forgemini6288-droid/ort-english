@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f59e0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ORT 영어">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>ORT 영어 학습</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#FFF8ED;--card:#fff;--accent:#f59e0b;--accent-dark:#b45309;
+  --accent-light:#fef3c7;--accent-border:#fde68a;
+  --text:#292524;--text-sub:#78716c;--text-hint:#a8a29e;
+  --green:#10b981;--red:#dc2626;--blue:#6366f1;--purple:#8b5cf6;
+  --radius:16px;--radius-sm:12px;--radius-pill:999px;
+  --shadow:0 4px 12px rgba(0,0,0,0.06);
+  --shadow-accent:0 4px 12px rgba(245,158,11,0.3);
+}
+body{font-family:'Nunito',sans-serif;background:var(--bg);min-height:100vh;color:var(--text);
+  padding-bottom:90px;-webkit-tap-highlight-color:transparent}
+.app-header{text-align:center;padding:16px 20px 8px}
+.app-logo{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#fcd34d,#f59e0b);
+  margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:26px;
+  box-shadow:var(--shadow-accent)}
+.app-header h1{font-size:22px;font-weight:800;color:var(--accent-dark);letter-spacing:-0.5px}
+.app-header p{font-size:12px;color:var(--text-hint);font-weight:600}
+.stats-bar{display:flex;gap:8px;padding:10px 16px}
+.stat-card{flex:1;background:var(--card);border-radius:var(--radius-sm);padding:10px 8px;
+  text-align:center;border:1.5px solid var(--accent-border)}
+.stat-card .num{font-size:22px;font-weight:800;color:var(--accent-dark)}
+.stat-card .label{font-size:10px;color:var(--text-hint);font-weight:700}
+.stage-scroll{display:flex;gap:6px;padding:6px 16px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stage-scroll::-webkit-scrollbar{display:none}
+.stage-pill{padding:10px 18px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;
+  white-space:nowrap;border:none;cursor:pointer;flex-shrink:0;transition:all .15s;font-family:inherit}
+.stage-pill.active{background:var(--accent);color:#fff;box-shadow:var(--shadow-accent)}
+.stage-pill:not(.active){background:var(--card);color:var(--accent-dark);border:1.5px solid var(--accent-border)}
+.series{margin-bottom:0;padding:0 16px}
+.series-header{display:none}
+.series-toggle{display:none}
+.series.open .series-toggle{transform:rotate(180deg)}
+.series-name{display:none}
+.series-badge{display:none}
+.series-add-btn{display:none}
+.series-books{display:none;padding-top:8px}
+.series.open .series-books{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+@media(min-width:768px){.series.open .series-books{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;padding:0 16px 16px}
+@media(min-width:768px){.books-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.book-card{background:var(--card);border-radius:var(--radius);overflow:hidden;
+  border:1.5px solid var(--accent-border);cursor:pointer;transition:transform .1s;
+  display:flex;flex-direction:column;position:relative}
+.book-card:active{transform:scale(0.97)}
+.book-cover{width:100%;aspect-ratio:3/4;background:linear-gradient(135deg,var(--accent-light),var(--accent-border));
+  display:flex;align-items:center;justify-content:center;font-size:32px;overflow:hidden;position:relative}
+.book-cover img{width:100%;height:100%;object-fit:cover}
+.book-cover .cover-add{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;color:var(--accent);font-weight:700;opacity:0;transition:opacity .15s;
+  background:rgba(255,255,255,0.7);font-size:11px}
+.book-cover:hover .cover-add,.book-cover .cover-add.show{opacity:1}
+.book-cover input[type="file"]{display:none}
+.book-info{padding:8px 8px 10px;text-align:center;flex:1;display:flex;flex-direction:column;align-items:center}
+.book-info h3{font-size:12px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:4px}
+.book-meta{font-size:10px;color:var(--text-hint);font-weight:600}
+.book-dot{width:7px;height:7px;border-radius:50%;margin-top:4px}
+.book-dot.done{background:var(--green)}.book-dot.wip{background:var(--accent)}.book-dot.empty{background:#e7e5e4}
+.done-badge{position:absolute;top:6px;right:6px;background:var(--green);color:#fff;
+  font-size:9px;font-weight:800;padding:2px 7px;border-radius:var(--radius-pill)}
+.book-detail-overlay{display:none;position:fixed;inset:0;background:var(--bg);z-index:100;
+  overflow-y:auto;-webkit-overflow-scrolling:touch}
+.book-detail-overlay.show{display:block}
+.detail-header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;
+  padding:12px 16px;gap:10px;z-index:10;border-bottom:1px solid var(--accent-border)}
+.detail-back{background:none;border:none;font-size:22px;cursor:pointer;padding:4px 8px;
+  color:var(--accent-dark);font-weight:800}
+.detail-title{flex:1;font-size:16px;font-weight:800;color:var(--accent-dark)}
+.detail-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:var(--radius-pill)}
+.detail-status.completed{background:#d1fae5;color:#065f46}
+.detail-status.editing{background:var(--accent-light);color:var(--accent-dark)}
+.detail-body{padding:12px 16px 120px}
+.page-card{background:var(--card);border-radius:var(--radius);overflow:hidden;
+  border:1.5px solid var(--accent-border);margin-bottom:12px}
+.page-card-top{display:flex;justify-content:space-between;align-items:center;
+  padding:8px 12px;background:var(--accent-light)}
+.page-card-top span{font-size:12px;font-weight:700;color:var(--accent-dark)}
+.page-del{background:none;border:none;color:var(--red);font-size:16px;cursor:pointer;opacity:.5;padding:2px 6px}
+.page-del:hover{opacity:1}
+.page-img{width:100%;max-height:300px;object-fit:contain;display:block;cursor:pointer;background:#f5f5f4}
+.page-img-placeholder{padding:30px 16px;text-align:center;color:var(--text-hint);font-size:13px;
+  font-weight:600;cursor:pointer;background:#fafaf9;transition:background .15s}
+.page-img-placeholder:active{background:var(--accent-light)}
+.page-sentences{padding:10px 12px}
+.sent-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);
+  margin-bottom:6px;background:#fafaf9;transition:background .15s}
+.sent-row:active,.sent-row.playing{background:var(--accent-light)}
+.play-btn{flex-shrink:0;width:44px;height:44px;border-radius:50%;border:none;
+  background:var(--accent);color:#fff;font-size:18px;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-accent);
+  transition:transform .1s;font-family:inherit}
+.play-btn:active{transform:scale(0.92)}
+.play-btn.playing{background:var(--red);box-shadow:0 4px 12px rgba(220,38,38,0.3)}
+.play-btn.loading{background:var(--blue)}
+.sent-text{flex:1;font-size:15px;font-weight:700;color:var(--text);line-height:1.4}
+.sent-del{background:none;border:none;color:var(--red);font-size:14px;cursor:pointer;opacity:.4;padding:4px}
+.sent-del:active{opacity:1}
+.sent-input-row{display:flex;gap:6px;padding:6px 12px 12px}
+.sent-input-row input{flex:1;padding:10px 14px;border:1.5px solid var(--accent-border);
+  border-radius:var(--radius-sm);font-size:14px;font-family:inherit;background:var(--card)}
+.sent-input-row input:focus{outline:none;border-color:var(--accent)}
+.sent-input-row button{padding:10px 16px;border-radius:var(--radius-sm);border:none;
+  background:var(--green);color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit}
+.add-page{display:flex;align-items:center;justify-content:center;padding:16px;
+  border:2px dashed var(--accent-border);border-radius:var(--radius);color:var(--text-hint);
+  font-size:14px;font-weight:700;cursor:pointer;margin-bottom:12px;transition:all .15s}
+.add-page:active{border-color:var(--accent);color:var(--accent-dark);background:var(--accent-light)}
+.detail-actions{position:fixed;bottom:0;left:0;right:0;padding:10px 16px 28px;
+  background:linear-gradient(transparent,var(--bg) 30%);z-index:20;display:flex;gap:8px}
+.action-btn{flex:1;padding:14px;border-radius:var(--radius);border:none;font-size:15px;
+  font-weight:800;cursor:pointer;font-family:inherit;text-align:center}
+.action-btn.primary{background:var(--accent);color:#fff;box-shadow:var(--shadow-accent)}
+.action-btn.secondary{background:var(--card);color:var(--blue);border:1.5px solid #c7d2fe}
+.action-btn.complete{background:#2563eb;color:#fff}
+.action-btn.edit{background:var(--purple);color:#fff}
+.action-btn.danger{background:#fee2e2;color:var(--red)}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);
+  border-top:1.5px solid var(--accent-border);display:flex;justify-content:space-around;
+  padding:6px 0 env(safe-area-inset-bottom,20px);z-index:50;min-height:64px}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 16px;
+  font-size:10px;font-weight:700;color:var(--text-hint);cursor:pointer;border:none;background:none;font-family:inherit}
+.nav-item.active{color:var(--accent)}
+.nav-icon{width:28px;height:28px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.nav-item.active .nav-icon{background:var(--accent-light)}
+.settings-panel{display:none;padding:16px}
+.settings-panel.show{display:block}
+.settings-card{background:var(--card);border-radius:var(--radius);padding:16px;
+  border:1.5px solid var(--accent-border);margin-bottom:12px}
+.settings-card h3{font-size:14px;font-weight:800;color:var(--accent-dark);margin-bottom:10px}
+.settings-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:13px}
+.settings-row label{font-weight:700;color:var(--text-sub);font-size:12px;width:100%}
+.settings-row select,.settings-row input[type="password"]{
+  flex:1;padding:8px 10px;border:1.5px solid var(--accent-border);border-radius:var(--radius-sm);
+  font-size:13px;font-family:inherit;background:var(--card);min-width:0}
+.settings-row input:focus,.settings-row select:focus{outline:none;border-color:var(--accent)}
+.settings-btn{padding:8px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--accent-border);
+  background:var(--card);color:var(--text-sub);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.settings-btn:active{background:var(--accent-light)}
+.settings-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;
+  align-items:center;justify-content:center;z-index:200;cursor:pointer;padding:16px}
+.img-viewer.show{display:flex}
+.img-viewer img{max-width:95%;max-height:90vh;border-radius:8px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;
+  align-items:center;justify-content:center;z-index:150;padding:16px}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);border-radius:var(--radius);padding:20px;max-width:360px;width:100%}
+.modal h3{font-size:16px;font-weight:800;color:var(--accent-dark);margin-bottom:12px}
+.modal input{width:100%;padding:10px;border:1.5px solid var(--accent-border);border-radius:var(--radius-sm);
+  font-size:14px;font-family:inherit;margin-bottom:10px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1f2937;
+  color:#fff;padding:10px 20px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;
+  z-index:300;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media(min-width:768px){
+  body{max-width:900px;margin:0 auto}
+  .bottom-nav,.detail-actions{max-width:900px;left:50%;transform:translateX(-50%)}
+}
+</style>
+</head>
+<body>
+<div id="mainView">
+  <div class="app-header"><div class="app-logo">📚</div><h1>ORT 영어</h1><p>Oxford Reading Tree · 발음 학습</p></div>
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="stage-scroll" id="stageTabs"></div>
+  <div id="seriesList"></div>
+</div>
+<div class="settings-panel" id="settingsView"></div>
+<div class="book-detail-overlay" id="detailView">
+  <div class="detail-header">
+    <button class="detail-back" id="detailBack">←</button>
+    <div class="detail-title" id="detailTitle"></div>
+    <div class="detail-status" id="detailStatus"></div>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+  <div class="detail-actions" id="detailActions"></div>
+</div>
+<div class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-tab="home"><div class="nav-icon">📚</div>홈</button>
+  <button class="nav-item" data-tab="settings"><div class="nav-icon">⚙️</div>설정</button>
+</div>
+<div class="img-viewer" id="imgViewer" onclick="this.classList.remove('show')"><img id="imgViewerImg"></div>
+<div class="modal-bg" id="addBookModal">
+  <div class="modal"><h3>📖 책 추가</h3>
+    <input type="text" id="newBookTitle" placeholder="책 제목">
+    <div class="modal-actions">
+      <button class="settings-btn" onclick="closeModal()">취소</button>
+      <button class="settings-btn primary" id="confirmAddBook">추가</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES_DATA={"1+":[{name:"First Sentences",books:["Hide and Seek","Reds and Blues","Big Feet","Look at Me","Go Away, Floppy","Kipper's Diary"]},{name:"More First Sentences A",books:["Top Dog","Floppy's Bone","Hook a Duck","One Wheel","The Sandcastle","The Ice Cream"]},{name:"More First Sentences B",books:["The Mud Pie","See Me Skip","What a Din!","Good Dog","Fancy Dress","The Headache"]},{name:"More First Sentences C",books:["The Pet Shop","Good Old Mum","At the Park","Push!","The Journey","Making Faces"]},{name:"Patterned Stories",books:["Goal!","Shopping","What a Mess!","Who Did That?","Hop! Hop! Pop!","Catkin the Kitten"]},{name:"More Patterned Stories A",books:["In the Trolley","The Trampoline","The Enormous Crab","The Caterpillar","The Picture Book Man","In the Tent"]},{name:"Decode and Develop",books:["The Bag in the Bin","Stuck!","The Big Red Bus","The Sock","Look After Me","Presents for Dad"]},{name:"First Phonics",books:["Can You See Me?","The Lemon Pip","The Picnic on the Hill","The Tin Can Man","Hit and Miss","Go Away, Cat"]},{name:"Songbirds Phonics",books:["Top Cat","Sam's Pot","Bob Bug","Dig, Dig, Dig","Zak and the Vet","Mum Bug's Bag"]}],"2":[{name:"Stories",books:["A New Dog","The Toys' Party","The Go-kart","New Trainers","What a Bad Dog!","The Dream"]},{name:"More Stories A",books:["The Baby-sitter","Floppy's Bath","Kipper's Balloon","Kipper's Birthday","Spots!","The Water Fight"]},{name:"More Stories B",books:["Biff's Aeroplane","The Foggy Day","The Chase","Floppy the Hero","Kipper's Laces","The Wobbly Tooth"]},{name:"First Sentences",books:["The Big Egg","In a Bit","Poor Floppy","The Hole in the Sand","A Present for Mum","Put It Back"]},{name:"Patterned Stories",books:["Creepy-crawly!","Hey Presto!","It's the Weather","Monkey Tricks","Naughty Children","A Sinking Feeling"]},{name:"More Patterned Stories",books:["The Band","The Little Dragon","The Lost Puppy","New Trees","Up and Down","What Is It?"]},{name:"Songbirds Phonics",books:["Cat in a Bag","The Hut","Kick It!","Big Bad Bug","Top of the Mountain","Six Fish"]}],"3":[{name:"Stories",books:["The Egg Hunt","At the Pool","The Carnival","The Storm","Nobody Wanted to Play","By the Stream"]},{name:"More Stories A",books:["Wet Paint","The Raft Race","Land of the Dinosaurs","Castle Adventure","Pirate Adventure","The Dragon Tree"]},{name:"More Stories B",books:["Cat in the Tree","Floppy's Bath","The Secret Room","An Important Case","Kipper the Clown","The Snowman"]},{name:"Songbirds Phonics",books:["The Big Match","Just the Job","Tom's Socks","Pip and the Little Monkey","Yum-yum","Dad's Birthday"]}],"4":[{name:"Stories",books:["Come In!","House for Sale","The New House","The Play","The Secret Room","The Storm"]},{name:"More Stories A",books:["Poor Old Mum!","The Balloon","The Camcorder","Nobody Got Wet","The Weather Vane","The Scarf"]},{name:"More Stories B",books:["The Wedding","The Dragon Dance","Everyone Got Wet","The Flying Elephant","Swap!","Wet Paint"]},{name:"More Stories C",books:["Dad's Jacket","The Den","An Important Case","Look Smart","Stuck in the Mud","Tug of War"]},{name:"Songbirds Phonics",books:["The Stars","Long Legs","The Seal Pup","Floppy and the Skateboard","Gran's New Glasses","The Birthday Candles"]}],"5":[{name:"Stories",books:["The Magic Key","Pirate Adventure","The Dragon Tree","Castle Adventure","Gran","Underground Adventure"]},{name:"More Stories A",books:["Robin Hood","The Whatsit","Village in the Snow","A Day in London","The Time Capsule","Stuck!"]},{name:"More Stories B",books:["Oh No, Floppy!","Drawing Adventure","A Day with the Dinosaurs","The Flying Carpet","The Shiny Key","Save Floppy!"]},{name:"More Stories C",books:["Stuck in the Mud","A Cat in the Tree","The Outing","Mum to the Rescue","The Lost Voice","Picnic Time"]}],"6":[{name:"Stories",books:["Land of the Dinosaurs","Kipper and the Giant","The Outing","The Laughing Princess","The Treasure Chest","The Egg Hunt"]},{name:"More Stories A",books:["Adventure Park","Christmas Adventure","Kipper's Idea","The Stolen Crown","The Quest","Roman Adventure"]},{name:"More Stories B",books:["The Riddle Stone Part 1","The Riddle Stone Part 2","The Lost Key","Robin Hood","The Power Cut","Survival Adventure"]},{name:"More Stories C",books:["Submarine Adventure","Strawberry Jam","Mosque School","Mum's New Hat","Chinese Adventure","Vanishing Cream"]}],"7":[{name:"Stories",books:["The Joke Machine","Hunt for Gold","Motorway","The Flying Machine","The Kidnappers","The Jigsaw Puzzle"]},{name:"More Stories A",books:["Australian Adventure","Indian Adventure","The Big Breakfast","The Broken Roof","The Lost Sword","The Willow Pattern Plate"]},{name:"More Stories B",books:["Kate and the Crocodile","The Lost Crown","The Spaceship","Walking the Plank","The Litter Queen","Storm Castle"]}],"8":[{name:"Stories",books:["A Day in London","The Rainbow Machine","Victorian Adventure","Submarine Adventure","Egyptian Adventure","Robin Hood"]},{name:"More Stories",books:["The Evil Genie","Flood!","Pocket Money","Save Floppy!","The Shiny Key","The Stolen Crown"]}],"9":[{name:"Stories",books:["Dutch Adventure","The Finest in the Land","Green Island","The Litter Queen","Storm Castle","Superdog"]},{name:"More Stories",books:["Animal Rescue","The Boss","Ice Adventure","Korka the Mighty Elf","Rescue!","The Treasure Chest"]}]};
+
+let currentStage="1+",currentTab="home",currentBookId=null,currentBookStage=null;
+let storage={},settings={provider:'browser',apiKey:'',voiceId:'EXAVITQu4vr4xnSDxMaL',model:'eleven_turbo_v2_5',rate:0.9};
+let addBookSeriesIdx=null;
+try{const sd=localStorage.getItem('ort_data_v2');if(sd)storage=JSON.parse(sd)}catch(e){}
+try{const ss=localStorage.getItem('ort_settings');if(ss)settings={...settings,...JSON.parse(ss)}}catch(e){}
+function saveData(){try{localStorage.setItem('ort_data_v2',JSON.stringify(storage))}catch(e){}}
+function saveSettings(){try{localStorage.setItem('ort_settings',JSON.stringify(settings))}catch(e){}}
+function getBook(st,id){if(!storage[st])storage[st]={};if(!storage[st][id])storage[st][id]={pages:[],cover:null,completed:false};return storage[st][id]}
+function sentCount(st,id){const b=storage[st]?.[id];if(!b?.pages)return 0;return b.pages.reduce((s,p)=>s+(p.sentences?.length||0),0)}
+
+let db=null;
+async function openDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('ort_audio_cache',1);
+r.onupgradeneeded=e=>{if(!e.target.result.objectStoreNames.contains('audio'))e.target.result.createObjectStore('audio')};
+r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})}
+function cKey(t){return`${settings.provider}|${settings.voiceId}|${settings.model}|${t}`}
+function getC(t){return new Promise(r=>{if(!db)return r(null);const tx=db.transaction('audio','readonly');const q=tx.objectStore('audio').get(cKey(t));q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
+function setC(t,b){return new Promise(r=>{if(!db)return r();const tx=db.transaction('audio','readwrite');tx.objectStore('audio').put(b,cKey(t));tx.oncomplete=()=>r();tx.onerror=()=>r()})}
+
+let curAudio=null,curBtn=null;
+const synth=window.speechSynthesis||null;
+function stopAll(){if(curAudio){curAudio.pause();curAudio=null}if(synth)synth.cancel();
+if(curBtn){curBtn.textContent='▶';curBtn.classList.remove('playing','loading');const r=curBtn.closest('.sent-row');if(r)r.classList.remove('playing');curBtn=null}}
+async function speak(text,btn,row,onEnd){
+  stopAll();curBtn=btn;btn.classList.add('loading');btn.textContent='⏳';
+  const rate=settings.rate||0.9;
+  try{if(settings.provider==='elevenlabs'&&settings.apiKey){
+    let blob=await getC(text);
+    if(!blob){
+      let res;
+      try{
+        res=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${settings.voiceId}`,{
+          method:'POST',headers:{'xi-api-key':settings.apiKey,'Content-Type':'application/json','Accept':'audio/mpeg'},
+          body:JSON.stringify({text,model_id:settings.model,voice_settings:{stability:.5,similarity_boost:.75,style:0,use_speaker_boost:true}})});
+      }catch(fetchErr){
+        throw new Error('네트워크 오류: 크롬에서 HTML 파일을 직접 열어주세요')
+      }
+      if(res.status===401)throw new Error('API 키가 잘못되었어요');
+      if(res.status===429)throw new Error('사용량 초과. 잠시 후 다시 시도');
+      if(!res.ok){const t=await res.text().catch(()=>'');throw new Error(`API 오류 ${res.status}: ${t.slice(0,50)}`)}
+      blob=await res.blob();await setC(text,blob)}
+    const url=URL.createObjectURL(blob);const a=new Audio(url);a.playbackRate=rate;curAudio=a;
+    a.onplay=()=>{btn.classList.remove('loading');btn.textContent='⏸';btn.classList.add('playing');row.classList.add('playing')};
+    a.onended=()=>{btn.textContent='▶';btn.classList.remove('playing','loading');row.classList.remove('playing');URL.revokeObjectURL(url);curAudio=null;if(onEnd)onEnd()};
+    a.onerror=()=>{btn.textContent='▶';btn.classList.remove('playing','loading');row.classList.remove('playing')};
+    await a.play()}
+  else{if(!synth){toast('음성 엔진 없음');btn.textContent='▶';btn.classList.remove('playing','loading');row.classList.remove('playing');return}
+    const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;u.pitch=1.05;
+    const v=synth.getVoices().filter(v=>v.lang.startsWith('en-US'));
+    if(v.length){const p=['Samantha','Google US English','Ava'];u.voice=v.find(x=>p.some(n=>x.name.includes(n)))||v[0]}
+    u.onstart=()=>{btn.classList.remove('loading');btn.textContent='⏸';btn.classList.add('playing');row.classList.add('playing')};
+    u.onend=()=>{btn.textContent='▶';btn.classList.remove('playing','loading');row.classList.remove('playing');if(onEnd)onEnd()};
+    u.onerror=()=>{btn.textContent='▶';btn.classList.remove('playing','loading');row.classList.remove('playing')};
+    synth.speak(u)}}
+  catch(e){btn.textContent='▶';btn.classList.remove('playing','loading');row.classList.remove('playing');toast('❌ '+e.message)}}
+async function prefetchBook(st,id){
+  if(settings.provider!=='elevenlabs'||!settings.apiKey){toast('❌ API 키 필요');return}
+  const bk=getBook(st,id);const all=bk.pages.flatMap(p=>p.sentences||[]);if(!all.length)return;let done=0;
+  for(const s of all){if(!(await getC(s))){try{const res=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${settings.voiceId}`,{
+    method:'POST',headers:{'xi-api-key':settings.apiKey,'Content-Type':'application/json','Accept':'audio/mpeg'},
+    body:JSON.stringify({text:s,model_id:settings.model,voice_settings:{stability:.5,similarity_boost:.75}})});
+    if(!res.ok)throw new Error(`API ${res.status}`);await setC(s,await res.blob())}catch(e){toast('❌ '+e.message);return}}
+    done++;toast(`⏳ ${done}/${all.length}`)}toast(`✅ ${done}개 완료!`)}
+function resizeImg(d,m=800){return new Promise(r=>{const i=new Image();i.onload=()=>{let w=i.width,h=i.height;if(w>m){h=h*(m/w);w=m}
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);r(c.toDataURL('image/jpeg',0.85))};i.src=d})}
+
+function renderMain(){
+  let totalB=0,filledB=0,totalS=0,compB=0;
+  Object.keys(STAGES_DATA).forEach(st=>{STAGES_DATA[st].forEach(s=>totalB+=s.books.length);
+    const sd=storage[st]||{};Object.keys(sd).forEach(k=>{if(sd[k]?.pages?.length){filledB++;
+      sd[k].pages.forEach(p=>totalS+=(p.sentences?.length||0));if(sd[k].completed)compB++}})});
+  document.getElementById('statsBar').innerHTML=`
+    <div class="stat-card"><div class="num">${filledB}</div><div class="label">학습 중</div></div>
+    <div class="stat-card"><div class="num">${totalS}</div><div class="label">총 문장</div></div>
+    <div class="stat-card"><div class="num">${compB}</div><div class="label">완료</div></div>`;
+  const tabs=document.getElementById('stageTabs');tabs.innerHTML='';
+  Object.keys(STAGES_DATA).forEach(st=>{const p=document.createElement('button');
+    p.className='stage-pill'+(st===currentStage?' active':'');p.textContent='Stage '+st;
+    p.onclick=()=>{currentStage=st;renderMain()};tabs.appendChild(p)});
+  const list=document.getElementById('seriesList');list.innerHTML='';
+  if(!storage[currentStage])storage[currentStage]={};
+  const grid=document.createElement('div');grid.className='books-grid';
+  STAGES_DATA[currentStage].forEach((s,sI)=>{
+    s.books.forEach((title,bI)=>{
+      const bid=`${sI}_${bI}`,sc=sentCount(currentStage,bid),bk=storage[currentStage]?.[bid];
+      const cover=bk?.cover,comp=bk?.completed,pc=bk?.pages?.length||0;
+      const card=document.createElement('div');card.className='book-card';
+      card.innerHTML=`<div class="book-cover">${cover?`<img src="${cover}">`:'<span>📖</span>'}
+        <div class="cover-add ${cover?'':'show'}">📷${cover?'':'<span>표지 추가</span>'}</div>
+        <input type="file" accept="image/*" style="display:none"></div>
+        ${comp?'<div class="done-badge">완료</div>':''}
+        <div class="book-info"><h3>${title}</h3><div class="book-meta">${pc?pc+'p · ':''}${sc}문장</div>
+        <div class="book-dot ${comp?'done':sc?'wip':'empty'}"></div></div>`;
+      const fi=card.querySelector('input[type="file"]');
+      fi.onclick=e=>e.stopPropagation();
+      fi.onchange=async e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+        rd.onload=async ev=>{getBook(currentStage,bid).cover=await resizeImg(ev.target.result,800);saveData();renderMain()};rd.readAsDataURL(f)};
+      card.querySelector('.cover-add').onclick=e=>{if(!cover){e.stopPropagation();fi.click()}};
+      card.onclick=()=>openDetail(currentStage,bid,title);
+      grid.appendChild(card)})});
+  list.appendChild(grid);
+}
+
+function openDetail(st,bid,title){currentBookStage=st;currentBookId=bid;
+  document.getElementById('detailView').classList.add('show');document.getElementById('bottomNav').style.display='none';
+  document.getElementById('detailTitle').textContent=title;renderDetail();document.getElementById('detailView').scrollTop=0}
+function closeDetail(){document.getElementById('detailView').classList.remove('show');
+  document.getElementById('bottomNav').style.display='';stopAll();renderMain()}
+document.getElementById('detailBack').onclick=closeDetail;
+
+function renderDetail(){
+  const book=getBook(currentBookStage,currentBookId),isC=!!book.completed;
+  const st=document.getElementById('detailStatus');
+  st.textContent=isC?'✅ 완료':'✏️ 편집 중';st.className='detail-status '+(isC?'completed':'editing');
+  const body=document.getElementById('detailBody');let h='';
+  for(let pi=0;pi<book.pages.length;pi++){const pg=book.pages[pi];
+    h+=`<div class="page-card" data-pi="${pi}"><div class="page-card-top"><span>📄 페이지 ${pi+1}</span>
+      ${isC?'':`<button class="page-del" data-act="del-page" data-pi="${pi}">✕</button>`}</div>`;
+    if(pg.image){h+=`<img class="page-img" src="${pg.image}" data-act="view-img" data-pi="${pi}">`;
+      if(!isC)h+=`<div style="text-align:center;padding:4px"><button class="settings-btn" data-act="change-img" data-pi="${pi}" style="font-size:11px">📷 사진 변경</button></div>`}
+    else if(!isC){h+=`<div class="page-img-placeholder" data-act="pick-img" data-pi="${pi}">📷 사진을 추가하려면 터치하세요</div>`}
+    h+=`<input type="file" accept="image/*" data-fpi="${pi}" style="display:none"><div class="page-sentences">`;
+    (pg.sentences||[]).forEach((s,si)=>{h+=`<div class="sent-row" data-pi="${pi}" data-si="${si}">
+      <button class="play-btn" data-act="play" data-pi="${pi}" data-si="${si}">▶</button>
+      <div class="sent-text">${esc(s)}</div>${isC?'':`<button class="sent-del" data-act="del-sent" data-pi="${pi}" data-si="${si}">✕</button>`}</div>`});
+    if(!isC){h+=`<div class="sent-input-row"><input type="text" placeholder="문장 입력..." data-ipi="${pi}">
+      <button data-act="add-sent" data-pi="${pi}">추가</button></div>`}
+    h+=`</div></div>`}
+  if(!isC)h+=`<div class="add-page" data-act="add-page">➕ 새 페이지 추가</div>`;
+  if(!book.pages.length)h=`<div style="text-align:center;padding:40px 16px;color:var(--text-hint);font-weight:600">
+    아직 페이지가 없어요.<br>아래에서 새 페이지를 추가해 보세요! 📖</div>`+h;
+  body.innerHTML=h;
+  const acts=document.getElementById('detailActions');
+  if(book.pages.length){acts.innerHTML=isC
+    ?`<button class="action-btn primary" data-act="play-all">▶ 전체 재생</button>
+      <button class="action-btn secondary" data-act="prefetch">⬇</button>
+      <button class="action-btn edit" data-act="to-edit">✏️ 수정</button>`
+    :`<button class="action-btn primary" data-act="play-all">▶ 전체 재생</button>
+      <button class="action-btn complete" data-act="to-complete">✅ 완료</button>
+      <button class="action-btn danger" data-act="clear-all" style="flex:0;padding:14px">🗑</button>`}
+  else acts.innerHTML='';
+  body.onclick=async e=>{const t=e.target,a=t.dataset?.act;if(!a)return;
+    const pi=t.dataset.pi!=null?+t.dataset.pi:null,si=t.dataset.si!=null?+t.dataset.si:null;
+    if(a==='add-page'){book.pages.push({image:null,sentences:[]});saveData();renderDetail()}
+    else if(a==='del-page'){if(confirm(`페이지 ${pi+1} 삭제?`)){book.pages.splice(pi,1);saveData();renderDetail()}}
+    else if(a==='pick-img'||a==='change-img'){body.querySelector(`input[data-fpi="${pi}"]`).click()}
+    else if(a==='view-img'){document.getElementById('imgViewerImg').src=book.pages[pi].image;document.getElementById('imgViewer').classList.add('show')}
+    else if(a==='add-sent'){const inp=body.querySelector(`input[data-ipi="${pi}"]`);const v=inp.value.trim();if(!v)return;
+      if(!book.pages[pi].sentences)book.pages[pi].sentences=[];
+      book.pages[pi].sentences.push(...v.split('\n').map(l=>l.trim()).filter(l=>l));saveData();inp.value='';renderDetail()}
+    else if(a==='del-sent'){book.pages[pi].sentences.splice(si,1);saveData();renderDetail()}
+    else if(a==='play'){const row=t.closest('.sent-row');const txt=book.pages[pi].sentences[si];
+      if(t.classList.contains('playing'))stopAll();else speak(txt,t,row)}};
+  body.querySelectorAll('input[type="file"]').forEach(fi=>{fi.onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    const pi=+fi.dataset.fpi;const rd=new FileReader();rd.onload=async ev=>{
+      book.pages[pi].image=await resizeImg(ev.target.result,800);saveData();renderDetail()};rd.readAsDataURL(f)}});
+  body.querySelectorAll('input[data-ipi]').forEach(inp=>{inp.onkeydown=e=>{
+    if(e.key==='Enter'){body.querySelector(`button[data-act="add-sent"][data-pi="${inp.dataset.ipi}"]`).click()}}});
+  acts.onclick=async e=>{const a=e.target.dataset?.act;if(!a)return;
+    if(a==='play-all'){playAll()}else if(a==='prefetch'){await prefetchBook(currentBookStage,currentBookId)}
+    else if(a==='to-complete'){book.completed=true;saveData();renderDetail();toast('✅ 완료!')}
+    else if(a==='to-edit'){book.completed=false;saveData();renderDetail();toast('✏️ 수정 모드')}
+    else if(a==='clear-all'){if(confirm('전체 삭제?')){book.pages=[];book.completed=false;saveData();renderDetail()}}}}
+
+function playAll(){const book=getBook(currentBookStage,currentBookId),body=document.getElementById('detailBody');
+  const items=[];book.pages.forEach((p,pi)=>(p.sentences||[]).forEach((s,si)=>items.push({pi,si,text:s})));
+  let i=0;(function next(){if(i>=items.length)return;const it=items[i];
+    const row=body.querySelector(`.sent-row[data-pi="${it.pi}"][data-si="${it.si}"]`);
+    const btn=row?.querySelector('.play-btn');if(!row||!btn){i++;next();return}
+    speak(it.text,btn,row,()=>{i++;setTimeout(next,600)})})()}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function renderSettings(){
+  document.getElementById('settingsView').innerHTML=`
+    <div class="settings-card"><h3>🎙️ 음성 엔진</h3>
+      <div class="settings-row"><label>엔진</label><select id="sProvider">
+        <option value="elevenlabs" ${settings.provider==='elevenlabs'?'selected':''}>ElevenLabs</option>
+        <option value="browser" ${settings.provider==='browser'?'selected':''}>브라우저 기본</option></select></div>
+      <div class="settings-row" id="sApiRow" ${settings.provider!=='elevenlabs'?'style="display:none"':''}>
+        <label>API 키</label><input type="password" id="sApiKey" value="${settings.apiKey}" placeholder="sk_...">
+        <button class="settings-btn primary" id="sApiSave">저장</button></div>
+      <div class="settings-row" id="sVoiceRow" ${settings.provider!=='elevenlabs'?'style="display:none"':''}>
+        <label>음성</label><select id="sVoice">
+          <option value="EXAVITQu4vr4xnSDxMaL" ${settings.voiceId==='EXAVITQu4vr4xnSDxMaL'?'selected':''}>Sarah (추천)</option>
+          <option value="21m00Tcm4TlvDq8ikWAM" ${settings.voiceId==='21m00Tcm4TlvDq8ikWAM'?'selected':''}>Rachel</option>
+          <option value="AZnzlk1XvdvUeBnXmlld" ${settings.voiceId==='AZnzlk1XvdvUeBnXmlld'?'selected':''}>Domi</option>
+          <option value="pNInz6obpgDQGcFmaJgB" ${settings.voiceId==='pNInz6obpgDQGcFmaJgB'?'selected':''}>Adam</option></select></div>
+      <div class="settings-row" id="sModelRow" ${settings.provider!=='elevenlabs'?'style="display:none"':''}>
+        <label>모델</label><select id="sModel">
+          <option value="eleven_turbo_v2_5" ${settings.model==='eleven_turbo_v2_5'?'selected':''}>Turbo v2.5</option>
+          <option value="eleven_multilingual_v2" ${settings.model==='eleven_multilingual_v2'?'selected':''}>Multilingual v2</option></select></div>
+      <div class="settings-row"><label>속도</label>
+        <input type="range" id="sRate" min="0.5" max="1.2" step="0.05" value="${settings.rate||0.9}" style="flex:1">
+        <span id="sRateVal" style="min-width:36px;text-align:right;font-weight:700;font-size:13px">${settings.rate||0.9}x</span></div>
+    </div>
+    <div class="settings-card"><h3>💾 데이터 관리</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="settings-btn" id="sExport">💾 백업</button>
+        <button class="settings-btn" id="sImport">📂 불러오기</button>
+        <button class="settings-btn" id="sClearCache">🗑 캐시 삭제</button>
+        <input type="file" id="sImportFile" accept=".json" style="display:none"></div></div>
+    <div class="settings-card"><h3>ℹ️ 정보</h3>
+      <p style="font-size:12px;color:var(--text-sub);line-height:1.6">ORT 영어 학습 v2.0<br>API 키는 이 기기에만 저장됩니다.</p></div>`;
+  const sh=s=>['sApiRow','sVoiceRow','sModelRow'].forEach(id=>document.getElementById(id).style.display=s?'':'none');
+  document.getElementById('sProvider').onchange=e=>{settings.provider=e.target.value;saveSettings();sh(e.target.value==='elevenlabs')};
+  document.getElementById('sApiSave').onclick=()=>{settings.apiKey=document.getElementById('sApiKey').value.trim();saveSettings();toast(settings.apiKey?'✅ 저장':'⚠️ 비어있음')};
+  document.getElementById('sVoice').onchange=e=>{settings.voiceId=e.target.value;saveSettings()};
+  document.getElementById('sModel').onchange=e=>{settings.model=e.target.value;saveSettings()};
+  document.getElementById('sRate').oninput=e=>{document.getElementById('sRateVal').textContent=e.target.value+'x';settings.rate=+e.target.value;saveSettings()};
+  document.getElementById('sExport').onclick=()=>{const b=new Blob([JSON.stringify({storage,v:2},null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`ort_backup_${new Date().toISOString().slice(0,10)}.json`;a.click()};
+  document.getElementById('sImport').onclick=()=>document.getElementById('sImportFile').click();
+  document.getElementById('sImportFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);
+      if(confirm('데이터 교체?')){storage=d.storage||d;saveData();renderMain();toast('✅ 완료')}}catch{toast('❌ 오류')}};r.readAsText(f)};
+  document.getElementById('sClearCache').onclick=async()=>{if(!confirm('캐시 삭제?'))return;
+    if(db){const tx=db.transaction('audio','readwrite');tx.objectStore('audio').clear()}toast('✅ 삭제됨')}}
+
+document.getElementById('bottomNav').onclick=e=>{const item=e.target.closest('.nav-item');if(!item)return;
+  currentTab=item.dataset.tab;document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n===item));
+  document.getElementById('mainView').style.display=currentTab==='home'?'':'none';
+  document.getElementById('settingsView').className='settings-panel'+(currentTab==='settings'?' show':'');
+  if(currentTab==='settings')renderSettings()};
+function closeModal(){document.getElementById('addBookModal').classList.remove('show')}
+document.getElementById('confirmAddBook').onclick=()=>{const t=document.getElementById('newBookTitle').value.trim();
+  if(!t)return;STAGES_DATA[currentStage][addBookSeriesIdx].books.push(t);closeModal();renderMain();toast('✅ 추가됨')};
+document.getElementById('addBookModal').onclick=e=>{if(e.target===e.currentTarget)closeModal()};
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2500)};
+
+(async()=>{try{await openDB()}catch{}renderMain()})();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
